@@ -364,9 +364,9 @@ Sceptre is smart! If you reference another stack in your Stack configuration (e.
 **Warning** when you run `sceptre delete` on a template it will first delete any other stacks that are dependent on it~ For example if you delete the `s3.yaml` in the scenario above it will first delete `foo.yaml`
 
 You can use the following commands:
-- `sceptre create config/dev/` or `sceptre create config/dev/foo.yaml`
-- `sceptre update config/dev/` or `sceptre create config/dev/foo.yaml`
-- `sceptre delete config/dev/` or `sceptre create config/dev/foo.yaml`
+- `sceptre create dev/` or `sceptre create dev/foo.yaml`
+- `sceptre update dev/` or `sceptre create dev/foo.yaml`
+- `sceptre delete dev/` or `sceptre create dev/foo.yaml`
 
 **Note:** if you run `sceptre create` and it fails, you will need to run `sceptre delete` prior to re-running `sceptre create`. This is because the AWS CF stack was created even though the resources were not. 
 
