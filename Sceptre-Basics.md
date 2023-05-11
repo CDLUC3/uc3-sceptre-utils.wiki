@@ -173,3 +173,47 @@ parameters:
 ```
 
 ## CloudFormation Templates
+
+Sceptre expects to find you CF templates in the `my_project/templates/` directory. This directory should not contain subdirectories! 
+
+Guidance on CloudFormation itself is beyond the scope of this wiki page (there are far too many AWS resources!). 
+
+For documentation on CloudFormation see the following:
+- [General CF template anatomy](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/template-anatomy.html) Start here!
+- [Resource Specific documentation](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-template-resource-type-ref.html)
+
+## Sceptre commands
+
+Sceptre can be used to create, update or delete CloudFromation stacks. 
+
+You can run it for a single CF template or for a directory of templates (e.g. `sceptre update config/dev` will update every stack defined in that subdirectory)
+
+The CF stack name will be derived from the StackGroup config. For example:
+```
+# config/config.yaml
+project_code: 'my-project'
+
+# config/dev/foo.yaml
+template:
+  path: foo.yaml
+  type: file
+
+parameters:
+  Foo: bar
+```
+
+Will result in a stack name of `my-project-dev-foo`.
+
+Sceptre is smart! If you reference another stack in your Stack configuration (e.g. `S3LogBucketId: !stack_output dev/s3.yaml::S3LogBucketId`) it will perform the same command on that stack as well. For example if you run:
+`sceptre update config/dev/foo.yaml` it will first update the `s3.yaml` because it is a dependency of `foo.yaml`
+
+**Warning** when you run `sceptre delete` on a template it will first delete any other stacks that are dependent on it~ For example if you delete the `s3.yaml` in the scenario above it will first delete `foo.yaml`
+
+You can use the following commands:
+- `sceptre create config/dev/` or `sceptre create config/dev/foo.yaml`
+- `sceptre update config/dev/` or `sceptre create config/dev/foo.yaml`
+- `sceptre delete config/dev/` or `sceptre create config/dev/foo.yaml`
+
+**Note:** if you run `sceptre create` and it fails, you will need to run `sceptre delete` prior to re-running `sceptre create`. This is because the AWS CF stack was created even though the resources were not. 
+
+Please refer to the [command line docs](https://docs.sceptre-project.org/4.1.0/docs/cli.html) for details
