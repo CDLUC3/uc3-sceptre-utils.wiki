@@ -1,4 +1,6 @@
-# Sceptre Basics
+[<- Home](Home)
+
+# Sceptre basics
 
 Sceptre is an orchestration tool for AWS CloudFormation templates. It helps you manage the creation, modification and deletion of CF stacks.
 
