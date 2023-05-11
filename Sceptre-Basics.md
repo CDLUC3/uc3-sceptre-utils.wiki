@@ -11,6 +11,8 @@ When you combine Sceptre with Jinja (aka 'j2') scripting, you can add programmat
 - [Official Sceptre docs](https://docs.sceptre-project.org/)
 - [Official Jinja docs](https://jinja.palletsprojects.com/en/3.1.x/templates/)
 
+You can use the [docs/sceptre_basics directory](https://github.com/CDLUC3/uc3-sceptre-utils/tree/main/docs/sceptre_basics) in this repo as a template to start playing around with Sceptre and CloudFormation
+
 ## Prerequisites
 
 You will need to install the following on your machine:
