@@ -6,8 +6,8 @@ Sceptre allows us to pull in variable values from different sources like the SSM
 
 When you combine Sceptre with Jinja (aka 'j2') scripting, you can add programmatic logic to your CF templates (e.g. Loops, if-else statements, etc.)
 
-[Official Sceptre docs](https://docs.sceptre-project.org/)
-[Official Jinja docs](https://jinja.palletsprojects.com/en/3.1.x/templates/)
+- [Official Sceptre docs](https://docs.sceptre-project.org/)
+- [Official Jinja docs](https://jinja.palletsprojects.com/en/3.1.x/templates/)
 
 ## Prerequisites
 
