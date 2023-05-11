@@ -239,6 +239,102 @@ For documentation on CloudFormation see the following:
 - [General CF template anatomy](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/template-anatomy.html) Start here!
 - [Resource Specific documentation](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-template-resource-type-ref.html)
 
+Example CF template:
+```
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'WAF for DMPTool/DMPHub'
+
+# This is where your sceptre config's `parameters` are pulled in. They are referenced in the 'Resources' section by using either `!Ref` or `!Sub`
+Parameters:
+  Scope:
+    Type: 'String'
+    Default: 'REGIONAL'
+    AllowedValues:
+      - 'CLOUDFRONT'
+      - 'REGIONAL'
+
+  SampledRequestsEnabled:
+    Type: 'String'
+    Default: 'false'
+    AllowedValues:
+      - 'true'
+      - 'false'
+
+  CloudWatchMetricsEnabled:
+    Type: 'String'
+    Default: 'false'
+    AllowedValues:
+      - 'true'
+      - 'false'
+
+# This is where you define the resources you want to create/manage
+Resources:
+  # -----------------------------------------------------------
+  # Web Application Firewall (WAF) - Stops malicious actors/bots from reaching application
+  #   See: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/AWS_WAFv2.html
+  # -----------------------------------------------------------
+  WafRegional:
+    Type: 'AWS::WAFv2::WebACL'
+    Properties:
+      Name: !Sub "${AWS::StackName}-Cloudfront-WAF"
+      DefaultAction:
+        Allow: {}
+      Scope: !Ref Scope
+      VisibilityConfig:
+        SampledRequestsEnabled: !Ref SampledRequestsEnabled
+        CloudWatchMetricsEnabled: !Ref CloudWatchMetricsEnabled
+        MetricName: !Sub '${AWS::StackName}-waf-metric'
+      Rules:
+        - Name: 'AWS-AWSManagedRulesAmazonIpReputationList'
+          Priority: 0
+          OverrideAction:
+            Count: {}
+          VisibilityConfig:
+            SampledRequestsEnabled: true
+            CloudWatchMetricsEnabled: true
+            MetricName: 'AWS-AWSManagedRulesAmazonIpReputationList'
+          Statement:
+            ManagedRuleGroupStatement:
+              VendorName: 'AWS'
+              Name: 'AWSManagedRulesAmazonIpReputationList'
+              ExcludedRules: []
+        - Name: 'AWS-AWSManagedRulesCommonRuleSet'
+          Priority: 1
+          OverrideAction:
+            Count: {}
+          VisibilityConfig:
+            SampledRequestsEnabled: true
+            CloudWatchMetricsEnabled: true
+            MetricName: 'AWS-AWSManagedRulesCommonRuleSet'
+          Statement:
+            ManagedRuleGroupStatement:
+              VendorName: 'AWS'
+              Name: 'AWSManagedRulesCommonRuleSet'
+              ExcludedRules: []
+        - Name: 'AWS-AWSManagedRulesKnownBadInputsRuleSet'
+          Priority: 2
+          OverrideAction:
+            Count: {}
+          VisibilityConfig:
+            SampledRequestsEnabled: true
+            CloudWatchMetricsEnabled: true
+            MetricName: 'AWS-AWSManagedRulesKnownBadInputsRuleSet'
+          Statement:
+            ManagedRuleGroupStatement:
+              VendorName: 'AWS'
+              Name: 'AWSManagedRulesKnownBadInputsRuleSet'
+              ExcludedRules: []
+
+# Outputs can be retrieved via the `!stack_output` or `!stack_output_external` resolvers. The additional 'Export' allows the value to be retrieved via the AWS CLI by the specified name
+Outputs:
+  WafId:
+    Value: !GetAtt WafRegional.Id
+  WafArn:
+    Value: !GetAtt WafRegional.Arn
+    Export:
+       Name: !Sub "${AWS::StackName}-waf-arn"
+```
+
 ## Sceptre commands
 
 Sceptre can be used to create, update or delete CloudFromation stacks. 
