@@ -78,7 +78,7 @@ Sceptre handles your StackGroup configuration files similar to the way a browser
 
 Every project must have a base `config/config.yaml` which defines the name of your project.For example:
 ```
-# config/config.yaml
+# ./config/config.yaml
 project_code: 'uc3-dmp-hub'
 region: 'us-west-2'
 ```
@@ -91,16 +91,18 @@ See the [Stack Group Config docs](https://docs.sceptre-project.org/4.1.0/docs/st
 
 Sceptre allows you to organize your configuration files into subdirectories. This allows us to make logical groupings of our configuration files so that we can have configuration broken up by environment or version. For example:
 ```
-# config/config.yaml
+# ./config/config.yaml
 project_code: 'uc3-dmp-hub'
 region: 'us-west-2'
-
-# config/dev/config.yaml
+```
+```
+# ./config/dev/config.yaml
 sceptre_user_data:
   vpc_id: !stack_output_external cdl-uc3-dev-vpc-stack::vpc
   ssm_path: '/uc3/dmp/hub/dev/'
-
-# config/stg/config.yaml
+```
+```
+# ./config/stg/config.yaml
 sceptre_user_data:
   vpc_id: !stack_output_external cdl-uc3-stg-vpc-stack::vpc
   ssm_path: '/uc3/dmp/hub/stg/'
@@ -112,6 +114,7 @@ Stack configuration is where you define specific variables that are required by 
 
 A stack configuration can make use of variables you have defined in your StackGroup configuration or through Sceptre resolvers which help you fetch variables from other places like an SSM parameter store or the Outputs of other CF stacks. For example
 ```
+# ./config/dev/s3.yaml
 template:
   path: s3.yaml
   type: file
@@ -126,6 +129,7 @@ The `template` definition is required! This is where you link the configuration 
 
 The `parameters` section MUST match the `Parameters:` defined on the CF template. In the example above, the CF template would look like this:
 ```
+# ./templates/s3.yaml
 AWSTemplateFormatVersion: '2010-09-09'
 
 Description: 'S3 buckets both public (app files) and private (CodePipeline, CodeBuild, etc.)'
@@ -144,14 +148,13 @@ Resources:
 
 See the [Stack configuration docs](https://docs.sceptre-project.org/4.1.0/docs/stack_config.html) for the full list of available options.
 
-### Sceptre resolvers
+### Resolvers
 
 Sceptre, and this repo in particular, provide several types of resolvers that you can use to fetch variables from various places instead of hard coding them in your configuration. For example, the Sceptre `stack_output` resolver allows us to inject the ARN of the S3 bucket from the example above into another template. 
 
 Here are a few examples of resolvers in use within a Stack configuration:
 ```
-# config/dev/foo.yaml
-
+# ./config/dev/foo.yaml
 template:
   path: foo.yaml
   type: file
@@ -172,6 +175,58 @@ parameters:
   AdminEmail: !ssm_parameter /uc3/dmp/hub/dev/AdminEmail
 ```
 
+For more info see the [resolver docs](https://docs.sceptre-project.org/4.1.0/docs/resolvers.html)
+
+### Hooks
+
+Sceptre provides several hooks that you can use to perform actions before or after a stack event. While CloudFormation can build AWS resources for you, it cannot do things like upload files to an S3 bucket or seed a database. To automate those types of activities, you can use hooks.
+
+For example suppose our CF template creates a Dynamo DB Table and we want to seed it with data (assuming we have no snapshot to work with):
+```
+# ./config/dev/dynamo.yaml
+template:
+  path: dynamo.yaml
+  type: file
+
+parameters:
+  DynamoTableClass: 'STANDARD'
+  DynamoEnableContributorInsights: 'true'
+  DynamoEnablePointInTimeRecovery: 'false'
+  DynamoBillingMode: 'PROVISIONED'
+  DynamoReadCapacityUnits: '16'
+  DynamoWriteCapacityUnits: '60'
+
+hooks:
+  after_create:
+    # Add seed records to the table
+    - !cmd './seed_dynamo.sh dev DMPHub dmphub-dev.cdlib.org'
+```
+```
+# ----------------------
+# ./seed_dynamo.sh
+if [ $# -ne 1 ]; then
+  echo 'Wrong number of arguments. Expecting 1: the environment (e.g. `seed_dynamo.sh dev`)'
+  exit 1
+fi
+
+SSM_PATH_DYNAMO="/uc3/dmp/hub/$1/DynamoTableName"
+
+echo "Looking for Dynamo Table name at $SSM_PATH_DYNAMO"
+echo "----------------------------------------------------------------------------"
+DYNAMO_TABLE=$(echo `aws ssm get-parameter --name $SSM_PATH_DYNAMO | jq .Parameter.Value | sed -e "s/\"//g"`)
+
+if [ -z $DYNAMO_TABLE ]; then echo "No Dynamo Table name found in SSM!"; exit 1; fi
+
+echo "Seeding $DYNAMO_TABLE ..."
+# Insert the seed record for the DMPTool application
+aws dynamodb put-item --table-name $DYNAMO_TABLE  \
+    --item \
+        "{\"PK\":{\"S\":\"FOO\"},\"SK\":{\"S\":\"BAR\"},\"key1\":{\"S\":\"val1\"},\"key2\":{\"S\":\"val2\"}}"
+echo 'Done.'
+```
+
+For more info see the [hooks documentation](https://docs.sceptre-project.org/4.1.0/docs/hooks.html)
+
 ## CloudFormation Templates
 
 Sceptre expects to find you CF templates in the `my_project/templates/` directory. This directory should not contain subdirectories! 
@@ -190,10 +245,11 @@ You can run it for a single CF template or for a directory of templates (e.g. `s
 
 The CF stack name will be derived from the StackGroup config. For example:
 ```
-# config/config.yaml
+# ./config/config.yaml
 project_code: 'my-project'
-
-# config/dev/foo.yaml
+```
+```
+# ./config/dev/foo.yaml
 template:
   path: foo.yaml
   type: file
